@@ -1,0 +1,196 @@
+
+#import the random library 
+import random
+
+'''
+Intialize_board function create an empty 9x9 Sudoku grid 
+'''
+def initialize_board():
+    # Create and return a 9x9 board filled with zeros (0 = empty cell).
+    return [[0]* 9 for _ in range (9)] 
+
+'''
+Fill_diagonal_boxes defines a function that fills the three
+3x3 boxes on the main diagonal of the board (top-left, center, bottom-right)
+'''
+def fill_diagonal_boxes(board):
+    #iterates over starting indices 0,3,6 — the row/column indices where each diagonal 3×3 box will begin.
+    for i in range(0, 9, 3):
+        fill_box(board, i, i) #calls fill_box to populate the 3x3 box at position (i,i)
+
+'''
+Fill the 3x3 box at (row, col) 
+with a random permutation of numbers 1 to 9.
+'''
+def fill_box(board, row, col):
+    nums = list(range(1, 10)) #creates a list of numbers between 1 and 10 and stores it into the varible nums
+    random.shuffle(nums) #creates a random ordering of digits
+    
+    #Nested for loops to iterate 
+    #over the 3 rows and 3 colums inside 
+    #the 3x3 box
+    for i in range(3):
+        for j in range(3):
+            #Pops the last number from the shuffled list and 
+            #assigns it to the current cell (ensuring each number is used exactly once in the box)
+            board[row + i][col + j] = nums.pop() 
+
+'''
+is_safe function return True if placing num at (row, col) 
+does not conflict with row, column, or 3x3 box
+'''
+def is_safe(board, row, col, num):
+    # Uses an if statement to check if num already
+    #exists in the same row. 
+    #And if it does, the placement is invalid.
+    if num in board[row]:
+        return False
+        
+    # Checks the column by generating the column values;
+    #if num is present, placment is invalid.
+    if num in (board[i][col] for i in range(9)):
+        return False
+
+    # Computes the top-left coordinates of the 
+    # 3x3 box that contains (row, col) by integer division
+    box_row, box_col = 3 * (row // 3), 3 * (col // 3)
+    
+    #Nested for loops to iterate the 3x3 box cells;
+    #if any cell equals num, placment is invalid
+    for i in range(3):
+        for j in range(3):
+            if board[box_row + i][box_col + j] == num:
+                return False
+            
+    return True #if none of the check fail, the placement is valid
+
+
+'''
+fill_remaining is a recursive tracktracking function that fills all empty cells (zeros)
+to produce a complete valid Sudoku solution.
+'''
+def fill_remaining(board, row=0, col=0):
+    
+    # Uses an if statement to check if the column index goes past the last column.
+    # If true, the column reset to 0 and moves to the next row.
+    if col >= 9:
+        col = 0
+        row += 1
+
+    # Uses an if statement to check if the row index goes past the last row. 
+    if row >= 9:
+        return True
+    
+    # Uses an if statement to check if the current cell is filled (!=0)
+    #If it is filled, the cureent cell is skipped and moves to the next column.
+    if board[row][col] != 0:
+        return fill_remaining(board, row, col + 1)
+
+
+    
+    for num in range(1, 10):
+        if is_safe(board, row, col, num):
+            board[row][col] = num
+            if fill_remaining(board, row, col + 1):
+                return True
+            board[row][col] = 0
+    return False
+
+
+'''
+remove_numbers_from_board function removes num_to_remove numbers 
+from the completed board to create the puzle.
+'''
+def remove_numbers_from_board(board, num_to_remove=random.randint(0, 81)):
+    count = 0 # tracks how many cells have been cleared so far
+
+    # Uses a while loop to check 
+    # if the current amount of cell (count) < num_to_remove
+    while count < num_to_remove:
+        row = random.randint(0, 8) # randomly picks a row cordinate across the board
+        col = random.randint(0, 8) # randomly picks a column cordinate across the board
+        
+        # Uses an if statement to check if the cell at [row][col] is not empty (!=0)
+        # Skip this cell if it is already filled (non-zero)
+        if board[row][col] != 0:
+            board[row][col] = 0 # used for backtracking
+            count += 1 # updates the removal counter
+
+'''
+print_bpard prints the board with '.' for empty cells 
+and separators to show 3x3 boxes clearly.
+'''
+def print_board(board):
+    for i, row in enumerate(board):
+        if i % 3 == 0 and i != 0:
+            print("-" * 21)  # Horizontal separator
+        row_display = ""
+        for j, num in enumerate(row):
+            if j % 3 == 0 and j != 0:
+                row_display += "| "
+            row_display += (str(num) if num != 0 else ".") + " "
+        print(row_display)
+
+
+'''
+play_sudoku 1) starts a simple console loop allowing a user place numbers
+2) checks validity and 3) ends when no empty cells remain.
+'''
+def play_sudoku(board):
+    # Uses a while loop to continue the game 
+    # until the puzzle is completed or the program is interrupted
+    while True:
+        print_board(board) #shows the current board state each turn
+
+        # Prompt the user for row and column indices, converting the inout to inputs
+        row = int(input("Enter row (0-8): ")) 
+        col = int(input("Enter column (0-8): "))
+
+        # Uses an if statement to check if the chosen cell is already filled (!=0)
+        # If the cell is already filled, inform the user and restart the loop
+        # If the cell is empty, the program continue.
+        if board[row][col] != 0:
+            print("This cell is already filled!")
+            continue
+
+        # Prompt the user for the number to place at that cell location
+        num = int(input("Enter number (1-9): "))
+
+        # Uses an if statement to check if the move is valid 
+        # based on the rules set in the is_safe function.
+        # If the move is invalid, place the number at that cell
+        if is_safe(board, row, col, num):
+            board[row][col] = num
+            # Check if there are no zeros left anywhere on the board
+            # If true, the puzzle is complete
+            if not any(0 in row for row in board):  # Check if there are no zeros left
+                print("Congratulations, you've completed the puzzle!")
+                break
+        
+        # If the move is invalid, notify the user and continue the loop.
+        else:
+            print("Invalid move, try again.")
+
+'''
+main is the function that builds a full Sudoku solution, 
+removes numbers to create a puzzle, and starts the interactive loop.
+'''
+def main():
+    board = initialize_board() # creates an empty board
+
+    # Populate the three diagonal 3×3 boxes with random numbers 
+    # to reduce complexity for the solver.
+    fill_diagonal_boxes(board) 
+
+    # Uses backtracking to fill the rest of the board
+    # to produce a complete valid Sudoku solution
+    fill_remaining(board)
+
+    # Removes a random amount of numbers randomly so the user can solve the puzzle
+    remove_numbers_from_board(board, num_to_remove=random.randint(0,81))
+    
+    # Starts the game so that the user can solve the puzzle
+    play_sudoku(board)
+
+if __name__ == '__main__':
+    main()
